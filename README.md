@@ -1,37 +1,37 @@
-# Collections Portfolio Analysis
+# Análisis de cobranza de cartera
 
-A reproducible Python and SQLite case study on 30-day collections. It asks which product and delinquency segments hold the most overdue balance, and how much of that balance is collected over the next 30 days.
+Caso reproducible en Python y SQLite sobre la recuperación a 30 días. El análisis identifica qué productos y tramos de mora concentran el mayor saldo vencido y cuánto se recupera en los 30 días siguientes al corte.
 
-The Python generator creates 1,200 synthetic accounts and their payment histories. Amounts are in Peruvian soles (PEN). The project uses no customer records and needs no database server or credentials.
+El generador crea 1.200 cuentas sintéticas y sus historiales de pago. Los importes están en soles peruanos (PEN). El proyecto usa exclusivamente datos simulados y se ejecuta sin servidor de base de datos ni credenciales.
 
-## Run the analysis
+## Cómo ejecutar el análisis
 
-From the repository root, use Python 3.10 or later:
+Desde la raíz del repositorio, usa Python 3.10 o superior.
 
 ```bash
 python3 analysis.py
 python3 -m unittest -v
 ```
 
-Open [`collections_analysis.ipynb`](collections_analysis.ipynb) to follow the workflow and see the saved output. To rerun it in Jupyter, use the same directory as the notebook and select a Python kernel. The analysis itself uses the Python standard library.
+Abre el [notebook de análisis](collections_analysis.ipynb) para seguir el flujo y ver los resultados guardados. Para volver a ejecutarlo en Jupyter, abre el notebook desde esta carpeta y elige un entorno de Python. El análisis usa la biblioteca estándar de Python.
 
-## Results for the default seed
+## Resultados con la semilla predeterminada
 
-On the September 30, 2026 cutoff, 1,115 accounts held **PEN 2.14 million** in overdue balances. In the following 30 days, the simulated ledger recovered **PEN 623,668.55 (29.1%)**.
+Al 30 de septiembre de 2026, 1.115 cuentas tenían **S/ 2,14 millones** en saldos vencidos. En los 30 días siguientes, los pagos simulados sumaron **S/ 623 668,55**, el **29,1 %** del saldo inicial.
 
-| Days past due | Overdue accounts | Opening balance (PEN) | Recovered in 30 days (PEN) | Recovery rate |
+| Días de mora | Cuentas vencidas | Saldo inicial (S/) | Recuperado en 30 días (S/) | Tasa de recuperación |
 | --- | ---: | ---: | ---: | ---: |
-| 1–30 | 290 | 557,058.80 | 241,907.85 | 43.4% |
-| 31–60 | 268 | 517,913.00 | 169,183.25 | 32.7% |
-| 61–90 | 271 | 532,239.60 | 128,844.85 | 24.2% |
-| 91+ | 286 | 534,945.00 | 83,732.60 | 15.7% |
+| 1–30 | 290 | 557 058,80 | 241 907,85 | 43,4 % |
+| 31–60 | 268 | 517 913,00 | 169 183,25 | 32,7 % |
+| 61–90 | 271 | 532 239,60 | 128 844,85 | 24,2 % |
+| 91+ | 286 | 534 945,00 | 83 732,60 | 15,7 % |
 
-The 91+ group starts with roughly the same overdue balance as the 1–30 group and collects about a third as much cash. The generator deliberately makes payments less likely as delinquency increases, so this comparison illustrates the analysis method.
+El tramo de 91 días o más parte de un saldo vencido parecido al del tramo de 1 a 30 días y recupera cerca de un tercio del importe. El generador reduce la probabilidad de pago a medida que aumenta la mora para ilustrar cómo se comparan los tramos.
 
-## Metric definitions
+## Definición de los indicadores
 
-- **Opening balance** is the amount overdue at the cutoff after payments posted through that date. Accounts fully paid by then are excluded.
-- **Recovered amount** counts payments after the cutoff through day 30, capped at each account’s opening balance.
-- **Recovery rate** divides total recovered amount by total opening balance for the segment. It is weighted by balance.
+- **Saldo inicial:** importe vencido a la fecha de corte después de descontar los pagos registrados hasta ese día. Se excluyen las cuentas que ya quedaron saldadas.
+- **Importe recuperado:** pagos posteriores al corte y hasta el día 30, con un tope igual al saldo inicial de cada cuenta.
+- **Tasa de recuperación:** importe recuperado total dividido entre el saldo inicial total del tramo. El cálculo pondera cada cuenta según su saldo.
 
-[`analysis.py`](analysis.py) builds the ledger and runs the report. [`recovery_by_segment.sql`](recovery_by_segment.sql) performs the cutoff calculation and groups results by product and days past due. The tests cover the date boundaries, zero-balance accounts, and payment caps.
+El [programa en Python](analysis.py) genera el historial de pagos y ejecuta el informe. La [consulta SQL](recovery_by_segment.sql) aplica el corte y agrupa los resultados por producto y días de mora. Las [pruebas](test_analysis.py) cubren los límites de fechas, la exclusión de cuentas saldadas y el tope del importe recuperado.

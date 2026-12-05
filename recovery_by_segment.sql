@@ -1,5 +1,5 @@
--- For each overdue account, separate cash booked by the cutoff from cash
--- collected in the next window. Keep money in integer cents until display.
+-- Separa los pagos registrados hasta el corte de los pagos del plazo siguiente.
+-- Conserva los importes en céntimos enteros hasta presentar el resultado.
 WITH payment_totals AS (
     SELECT
         a.account_id,

@@ -1,4 +1,4 @@
-"""Generate a synthetic collections ledger and report 30-day recovery."""
+"""Genera una cartera sintética y calcula la recuperación a 30 días."""
 
 import argparse
 import random
@@ -36,7 +36,7 @@ CREATE INDEX payments_account_date ON payments(account_id, paid_on);
 
 
 def create_portfolio(connection, seed=SEED):
-    """Create the ledger in an empty SQLite connection."""
+    """Crea las cuentas y sus pagos en una base SQLite vacía."""
     rng = random.Random(seed)
     connection.executescript(SCHEMA)
     accounts = []
@@ -44,11 +44,11 @@ def create_portfolio(connection, seed=SEED):
 
     for account_id in range(1, ACCOUNT_COUNT + 1):
         product = rng.choices(
-            ["Consumer loan", "Credit card"], weights=[60, 40]
+            ["Préstamo de consumo", "Tarjeta de crédito"], weights=[60, 40]
         )[0]
         days_past_due = rng.randint(1, 120)
         due_date = CUTOFF - timedelta(days=days_past_due)
-        if product == "Consumer loan":
+        if product == "Préstamo de consumo":
             amount_due = rng.randint(300, 4_500) * 100
         else:
             amount_due = rng.randint(150, 2_900) * 100
@@ -82,7 +82,7 @@ def create_portfolio(connection, seed=SEED):
 
 def segment_metrics(connection, cutoff=CUTOFF, window_days=WINDOW_DAYS):
     if window_days <= 0:
-        raise ValueError("The recovery window must be positive")
+        raise ValueError("El plazo de recuperación debe ser positivo")
     connection.row_factory = sqlite3.Row
     window_end = cutoff + timedelta(days=window_days)
     return connection.execute(
@@ -91,18 +91,26 @@ def segment_metrics(connection, cutoff=CUTOFF, window_days=WINDOW_DAYS):
     ).fetchall()
 
 
+def format_soles(cents):
+    return f"{cents / 100:,.2f}".translate(str.maketrans({",": " ", ".": ","}))
+
+
+def format_rate(fraction):
+    return f"{fraction:.1%}".replace(".", ",").replace("%", " %")
+
+
 def print_metrics(rows):
-    print(f"{'Product':<15} {'DPD':>7} {'Accounts':>9} {'Opening PEN':>15} "
-          f"{'Recovered PEN':>15} {'Rate':>8}")
+    print(f"{'Producto':<20} {'Mora':>7} {'Cuentas':>9} {'Saldo inicial':>15} "
+          f"{'Recuperado':>15} {'Tasa':>8}")
     for row in rows:
-        print(f"{row['product']:<15} {row['dpd_band']:>7} {row['accounts']:>9,d} "
-              f"{row['opening_cents'] / 100:>15,.2f} "
-              f"{row['recovered_cents'] / 100:>15,.2f} {row['recovery_rate']:>8.1%}")
+        print(f"{row['product']:<20} {row['dpd_band']:>7} {row['accounts']:>9d} "
+              f"{format_soles(row['opening_cents']):>15} "
+              f"{format_soles(row['recovered_cents']):>15} {format_rate(row['recovery_rate']):>8}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seed", type=int, default=SEED, help="Random seed")
+    parser.add_argument("--seed", type=int, default=SEED, help="Semilla aleatoria")
     args = parser.parse_args()
     with closing(sqlite3.connect(":memory:")) as connection:
         create_portfolio(connection, seed=args.seed)
